@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reconciliation Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== TOAST ===== -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- ===== OVERLAY ===== -->
+  <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+  <!-- ===== MODAL ===== -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modalTitle">Transaction Details</h2>
+        <button class="modal-close" onclick="closeModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn-modal-secondary" onclick="closeModal()">Close</button>
+        <button class="btn-modal-primary" id="modalActionBtn">Take Action</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">Z</div>
+      <span>Zagol<span>.</span></span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Main</div>
+      <a class="active" data-page="dashboard" onclick="switchPage('dashboard', this)"><i class="fas fa-th-large"></i> Dashboard</a>
+      <a data-page="reconciliation" onclick="switchPage('reconciliation', this)"><i class="fas fa-exchange-alt"></i> Reconciliation</a>
+      <a data-page="transactions" onclick="switchPage('transactions', this)"><i class="fas fa-credit-card"></i> Transactions <span class="badge">342</span></a>
+      <a data-page="bank-accounts" onclick="switchPage('bank-accounts', this)"><i class="fas fa-university"></i> Bank Accounts</a>
+
+      <div class="nav-label">Management</div>
+      <a data-page="agencies" onclick="switchPage('agencies', this)"><i class="fas fa-building"></i> Agencies</a>
+      <a data-page="discrepancies" onclick="switchPage('discrepancies', this)"><i class="fas fa-flag"></i> Discrepancies <span class="badge">8</span></a>
+      <a data-page="reports" onclick="switchPage('reports', this)"><i class="fas fa-file-invoice"></i> Reports</a>
+      <a data-page="settings" onclick="switchPage('settings', this)"><i class="fas fa-cog"></i> Settings</a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-card" onclick="showToast('Profile clicked', 'info')">
+        <div class="avatar">AK</div>
+        <div class="user-info">
+          <div class="name">Admin K.</div>
+          <div class="role">Finance Manager</div>
+        </div>
+        <i class="fas fa-sign-out-alt logout-icon" onclick="logout()"></i>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main-content">
+
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="topbar-left">
+        <button class="mobile-toggle" id="mobileToggle"><i class="fas fa-bars"></i></button>
+        <div>
+          <h1 id="pageTitle">Reconciliation Dashboard</h1>
+          <div class="subtitle" id="pageSubtitle">Travel Agency &amp; Bank Transaction Matching</div>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="bank-status" onclick="syncBank()">
+          <span class="dot" id="bankDot"></span>
+          <span id="bankStatusText">Bank Connected</span>
+          <span style="color:#94a3b8;font-size:12px;" id="lastSyncText">• Last sync: 2 min ago</span>
+        </div>
+        <button class="icon-btn" onclick="showToast('No new notifications', 'info')">
+          <i class="fas fa-bell"></i><span class="dot-badge"></span>
+        </button>
+        <button class="icon-btn" onclick="syncBank()"><i class="fas fa-sync-alt"></i></button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: DASHBOARD ===== -->
+    <div class="page-content" id="page-dashboard">
+
+      <!-- Banner -->
+      <div class="recon-banner">
+        <div class="banner-info">
+          <div class="status-badge"><i class="fas fa-check-circle"></i> Period: Jan 1 - Jan 31, 2026</div>
+          <div class="recon-date"><i class="far fa-calendar-alt"></i> Last reconciliation: Today, 10:30 AM</div>
+          <div class="recon-date" id="matchRateDisplay"><i class="fas fa-percent"></i> Match rate: 94.2%</div>
+        </div>
+        <div class="banner-actions">
+          <button class="btn-primary" id="reconcileBtn"><i class="fas fa-sync"></i> Reconcile Now</button>
+          <button class="btn-outline" onclick="exportReport()"><i class="fas fa-file-export"></i> Export</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid">
+        <div class="stat-card" onclick="showToast('Total transactions: 1,247', 'info')">
+          <div class="stat-header"><div class="stat-icon purple"><i class="fas fa-receipt"></i></div><span class="change up">+4.5%</span></div>
+          <div class="stat-value" id="totalTransactions">1,247</div>
+          <div class="stat-label">Total Transactions</div>
+        </div>
+        <div class="stat-card" onclick="filterByStatus('matched')">
+          <div class="stat-header"><div class="stat-icon green"><i class="fas fa-check-double"></i></div><span class="change up">+8.2%</span></div>
+          <div class="stat-value" id="matchedCount">1,174</div>
+          <div class="stat-label">Matched</div>
+        </div>
+        <div class="stat-card" onclick="filterByStatus('mismatch')">
+          <div class="stat-header"><div class="stat-icon red"><i class="fas fa-exclamation-triangle"></i></div><span class="change down">-2.1%</span></div>
+          <div class="stat-value" id="unmatchedCount">47</div>
+          <div class="stat-label">Unmatched</div>
+        </div>
+        <div class="stat-card" onclick="showToast('Total discrepancy: $12,840', 'warning')">
+          <div class="stat-header"><div class="stat-icon blue"><i class="fas fa-dollar-sign"></i></div><span class="change neutral">±0%</span></div>
+          <div class="stat-value" id="discrepancyAmount">$12,840</div>
+          <div class="stat-label">Discrepancy Amount</div>
+        </div>
+        <div class="stat-card" onclick="filterByStatus('pending')">
+          <div class="stat-header"><div class="stat-icon orange"><i class="fas fa-clock"></i></div><span class="change up">+15%</span></div>
+          <div class="stat-value" id="pendingCount">26</div>
+          <div class="stat-label">Pending Review</div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="filters-bar">
+        <div class="filter-group">
+          <label>Date:</label>
+          <input type="date" id="startDate" value="2026-01-01" />
+          <span style="color:#94a3b8;">to</span>
+          <input type="date" id="endDate" value="2026-01-31" />
+        </div>
+        <div class="filter-group">
+          <label>Status:</label>
+          <select id="statusFilter">
+            <option value="all">All</option>
+            <option value="matched">Matched</option>
+            <option value="mismatch">Mismatch</option>
+            <option value="pending">Pending</option>
+            <option value="duplicate">Duplicate</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label>Search:</label>
+          <input type="text" id="searchInput" placeholder="Ref #, customer..." style="width:180px;" />
+        </div>
+        <div class="filter-actions">
+          <button class="btn-apply" id="applyFilters"><i class="fas fa-filter"></i> Apply</button>
+          <button class="btn-reset" id="resetFilters">Reset</button>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-container">
+        <div class="table-header">
+          <h3>Transaction Matching</h3>
+          <div class="table-actions">
+            <button id="importBankBtn"><i class="fas fa-file-import"></i> Import Bank Statement</button>
+            <button onclick="window.print()"><i class="fas fa-print"></i> Print</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Reference</th>
+                <th>Customer / Agency</th>
+                <th>Agency Amount</th>
+                <th>Bank Amount</th>
+                <th>Difference</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="transactionBody">
+              <tr>
+                <td>2026-01-31</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00421')">INV-00421</a></td>
+                <td>Sunset Travels</td>
+                <td class="amount-positive">$2,450.00</td>
+                <td class="amount-positive">$2,450.00</td>
+                <td class="amount-neutral">$0.00</td>
+                <td><span class="status-badge matched"><span class="dot-small"></span> Matched</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00421')">View</a></td>
+              </tr>
+              <tr>
+                <td>2026-01-30</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00420')">INV-00420</a></td>
+                <td>Golden Holidays</td>
+                <td class="amount-positive">$1,200.00</td>
+                <td class="amount-positive">$1,180.00</td>
+                <td class="amount-negative">-$20.00</td>
+                <td><span class="status-badge mismatch"><span class="dot-small"></span> Mismatch</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00420')">Review</a></td>
+              </tr>
+              <tr>
+                <td>2026-01-29</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00419')">INV-00419</a></td>
+                <td>Dream Vacations</td>
+                <td class="amount-positive">$850.00</td>
+                <td class="amount-positive">$850.00</td>
+                <td class="amount-neutral">$0.00</td>
+                <td><span class="status-badge matched"><span class="dot-small"></span> Matched</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00419')">View</a></td>
+              </tr>
+              <tr>
+                <td>2026-01-28</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00418')">INV-00418</a></td>
+                <td>Travel Hub</td>
+                <td class="amount-positive">$3,200.00</td>
+                <td class="amount-positive">$0.00</td>
+                <td class="amount-negative">-$3,200.00</td>
+                <td><span class="status-badge mismatch"><span class="dot-small"></span> Mismatch</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00418')">Review</a></td>
+              </tr>
+              <tr>
+                <td>2026-01-27</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00417')">INV-00417</a></td>
+                <td>World Explorer</td>
+                <td class="amount-positive">$675.00</td>
+                <td class="amount-positive">$675.00</td>
+                <td class="amount-neutral">$0.00</td>
+                <td><span class="status-badge matched"><span class="dot-small"></span> Matched</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00417')">View</a></td>
+              </tr>
+              <tr>
+                <td>2026-01-26</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00416')">INV-00416</a></td>
+                <td>Northern Lights Tours</td>
+                <td class="amount-positive">$430.00</td>
+                <td class="amount-positive">$430.00</td>
+                <td class="amount-neutral">$0.00</td>
+                <td><span class="status-badge pending"><span class="dot-small"></span> Pending</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00416')">Review</a></td>
+              </tr>
+              <tr>
+                <td>2026-01-25</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00415')">INV-00415</a></td>
+                <td>Coastal Cruises</td>
+                <td class="amount-positive">$1,890.00</td>
+                <td class="amount-positive">$1,890.00</td>
+                <td class="amount-neutral">$0.00</td>
+                <td><span class="status-badge matched"><span class="dot-small"></span> Matched</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00415')">View</a></td>
+              </tr>
+              <tr>
+                <td>2026-01-24</td>
+                <td><a class="reference-link" onclick="viewTransaction('INV-00414')">INV-00414</a></td>
+                <td>Adventure Travel</td>
+                <td class="amount-positive">$520.00</td>
+                <td class="amount-positive">$520.00</td>
+                <td class="amount-neutral">$0.00</td>
+                <td><span class="status-badge duplicate"><span class="dot-small"></span> Duplicate</span></td>
+                <td><a class="action-link" onclick="viewTransaction('INV-00414')">Merge</a></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span id="tableInfo">Showing 1-8 of 342 transactions</span>
+          <div class="pagination" id="pagination">
+            <button id="prevPage" disabled><i class="fas fa-chevron-left"></i></button>
+            <button class="active" data-page="1">1</button>
+            <button data-page="2">2</button>
+            <button data-page="3">3</button>
+            <button disabled>...</button>
+            <button data-page="43">43</button>
+            <button id="nextPage"><i class="fas fa-chevron-right"></i></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts -->
+      <div class="alerts-section">
+        <div class="alert-card">
+          <div class="alert-header">
+            <h4><i class="fas fa-exclamation-circle" style="color:#ef4444;margin-right:8px;"></i> Discrepancy Alerts</h4>
+            <span class="alert-count" id="alertCount">8 alerts</span>
+          </div>
+          <div id="alertList">
+            <div class="alert-item" data-ref="INV-00420">
+              <span class="alert-text"><strong>INV-00420</strong> - Golden Holidays</span>
+              <span class="alert-amount">-$20.00</span>
+              <a class="alert-action" onclick="resolveAlert('INV-00420')">Fix</a>
+            </div>
+            <div class="alert-item" data-ref="INV-00418">
+              <span class="alert-text"><strong>INV-00418</strong> - Travel Hub</span>
+              <span class="alert-amount">-$3,200.00</span>
+              <a class="alert-action" onclick="resolveAlert('INV-00418')">Fix</a>
+            </div>
+            <div class="alert-item" data-ref="INV-00413">
+              <span class="alert-text"><strong>INV-00413</strong> - Island Escape</span>
+              <span class="alert-amount">+$150.00</span>
+              <a class="alert-action" onclick="resolveAlert('INV-00413')">Fix</a>
+            </div>
+            <div class="alert-item" data-ref="INV-00410">
+              <span class="alert-text"><strong>INV-00410</strong> - Mountain Trek</span>
+              <span class="alert-amount">-$45.50</span>
+              <a class="alert-action" onclick="resolveAlert('INV-00410')">Fix</a>
+            </div>
+          </div>
+          <a class="view-all-link" onclick="showToast('Loading all alerts...', 'info')">View all 8 alerts →</a>
+        </div>
+
+        <div class="alert-card">
+          <div class="alert-header">
+            <h4><i class="fas fa-chart-pie" style="color:#6366f1;margin-right:8px;"></i> Reconciliation Summary</h4>
+            <span style="font-size:13px;color:#64748b;">This period</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:4px;">
+            <div style="background:#f8fafc;border-radius:10px;padding:14px;text-align:center;">
+              <div style="font-size:22px;font-weight:700;color:#10b981;">94.2%</div>
+              <div style="font-size:12px;color:#64748b;">Match Rate</div>
+            </div>
+            <div style="background:#f8fafc;border-radius:10px;padding:14px;text-align:center;cursor:pointer;" onclick="filterByStatus('pending')">
+              <div style="font-size:22px;font-weight:700;color:#f59e0b;">26</div>
+              <div style="font-size:12px;color:#64748b;">Pending Review</div>
+            </div>
+            <div style="background:#f8fafc;border-radius:10px;padding:14px;text-align:center;cursor:pointer;" onclick="filterByStatus('mismatch')">
+              <div style="font-size:22px;font-weight:700;color:#ef4444;">8</div>
+              <div style="font-size:12px;color:#64748b;">Discrepancies</div>
+            </div>
+            <div style="background:#f8fafc;border-radius:10px;padding:14px;text-align:center;">
+              <div style="font-size:22px;font-weight:700;color:#3b82f6;">$12.8k</div>
+              <div style="font-size:12px;color:#64748b;">Total Difference</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="history-section">
+        <div class="history-header">
+          <h3><i class="fas fa-history" style="color:#6366f1;margin-right:10px;"></i> Reconciliation History</h3>
+          <a onclick="showToast('Loading full history...', 'info')">View all</a>
+        </div>
+        <div class="history-timeline">
+          <div class="history-item">
+            <span class="history-dot green"></span>
+            <span class="history-text"><strong>Auto-reconciliation</strong> completed — 342 transactions processed, 26 matched</span>
+            <span class="history-time">Today, 10:30 AM</span>
+          </div>
+          <div class="history-item">
+            <span class="history-dot yellow"></span>
+            <span class="history-text"><strong>Manual review</strong> — 8 discrepancies flagged for review</span>
+            <span class="history-time">Today, 09:15 AM</span>
+          </div>
+          <div class="history-item">
+            <span class="history-dot green"></span>
+            <span class="history-text"><strong>Bank statement</strong> imported — March 2026 statement (1.2MB)</span>
+            <span class="history-time">Yesterday, 04:45 PM</span>
+          </div>
+          <div class="history-item">
+            <span class="history-dot blue"></span>
+            <span class="history-text"><strong>Report generated</strong> — "Monthly Reconciliation Report - January 2026"</span>
+            <span class="history-time">Yesterday, 02:00 PM</span>
+          </div>
+          <div class="history-item">
+            <span class="history-dot red"></span>
+            <span class="history-text"><strong>Discrepancy resolved</strong> — INV-00412 manually matched by Admin</span>
+            <span class="history-time">Jan 30, 2026</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: RECONCILIATION ===== -->
+    <div class="page-content hidden" id="page-reconciliation">
+      <div style="background:#fff;border-radius:14px;padding:60px 40px;text-align:center;border:1px solid #f1f5f9;">
+        <i class="fas fa-exchange-alt" style="font-size:64px;color:#6366f1;margin-bottom:20px;"></i>
+        <h2 style="color:#0f172a;margin-bottom:8px;">Reconciliation</h2>
+        <p style="color:#64748b;max-width:500px;margin:0 auto 20px;">Run manual reconciliation, view match history, and manage exceptions.</p>
+        <button class="btn-primary" style="padding:12px 32px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:14px;font-weight:600;cursor:pointer;" onclick="showToast('Starting reconciliation process...', 'info')"><i class="fas fa-play"></i> Run Reconciliation</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: TRANSACTIONS ===== -->
+    <div class="page-content hidden" id="page-transactions">
+      <div style="background:#fff;border-radius:14px;padding:60px 40px;text-align:center;border:1px solid #f1f5f9;">
+        <i class="fas fa-credit-card" style="font-size:64px;color:#6366f1;margin-bottom:20px;"></i>
+        <h2 style="color:#0f172a;margin-bottom:8px;">All Transactions</h2>
+        <p style="color:#64748b;max-width:500px;margin:0 auto 20px;">View and manage all transactions across all agencies and bank accounts.</p>
+        <button class="btn-primary" style="padding:12px 32px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:14px;font-weight:600;cursor:pointer;" onclick="showToast('Loading all transactions...', 'info')"><i class="fas fa-download"></i> Export All</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: BANK ACCOUNTS ===== -->
+    <div class="page-content hidden" id="page-bank-accounts">
+      <div style="background:#fff;border-radius:14px;padding:60px 40px;text-align:center;border:1px solid #f1f5f9;">
+        <i class="fas fa-university" style="font-size:64px;color:#6366f1;margin-bottom:20px;"></i>
+        <h2 style="color:#0f172a;margin-bottom:8px;">Bank Accounts</h2>
+        <p style="color:#64748b;max-width:500px;margin:0 auto 20px;">Manage connected bank accounts, view balances, and sync statements.</p>
+        <button class="btn-primary" style="padding:12px 32px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:14px;font-weight:600;cursor:pointer;" onclick="showToast('Opening bank connection wizard...', 'info')"><i class="fas fa-plus"></i> Add Bank Account</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: AGENCIES ===== -->
+    <div class="page-content hidden" id="page-agencies">
+      <div style="background:#fff;border-radius:14px;padding:60px 40px;text-align:center;border:1px solid #f1f5f9;">
+        <i class="fas fa-building" style="font-size:64px;color:#6366f1;margin-bottom:20px;"></i>
+        <h2 style="color:#0f172a;margin-bottom:8px;">Agencies</h2>
+        <p style="color:#64748b;max-width:500px;margin:0 auto 20px;">Manage travel agency profiles, commission rates, and reconciliation settings.</p>
+        <button class="btn-primary" style="padding:12px 32px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:14px;font-weight:600;cursor:pointer;" onclick="showToast('Loading agency list...', 'info')"><i class="fas fa-plus"></i> Add Agency</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: DISCREPANCIES ===== -->
+    <div class="page-content hidden" id="page-discrepancies">
+      <div style="background:#fff;border-radius:14px;padding:60px 40px;text-align:center;border:1px solid #f1f5f9;">
+        <i class="fas fa-flag" style="font-size:64px;color:#ef4444;margin-bottom:20px;"></i>
+        <h2 style="color:#0f172a;margin-bottom:8px;">Discrepancies</h2>
+        <p style="color:#64748b;max-width:500px;margin:0 auto 20px;">View and resolve all reconciliation discrepancies flagged by the system.</p>
+        <button class="btn-primary" style="padding:12px 32px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:14px;font-weight:600;cursor:pointer;" onclick="showToast('Loading discrepancies...', 'info')"><i class="fas fa-list"></i> View All</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: REPORTS ===== -->
+    <div class="page-content hidden" id="page-reports">
+      <div style="background:#fff;border-radius:14px;padding:60px 40px;text-align:center;border:1px solid #f1f5f9;">
+        <i class="fas fa-file-invoice" style="font-size:64px;color:#6366f1;margin-bottom:20px;"></i>
+        <h2 style="color:#0f172a;margin-bottom:8px;">Reports</h2>
+        <p style="color:#64748b;max-width:500px;margin:0 auto 20px;">Generate and download reconciliation reports, financial summaries, and audit logs.</p>
+        <button class="btn-primary" style="padding:12px 32px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:14px;font-weight:600;cursor:pointer;" onclick="showToast('Generating report...', 'info')"><i class="fas fa-file-pdf"></i> Generate Report</button>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: SETTINGS ===== -->
+    <div class="page-content hidden" id="page-settings">
+      <div style="background:#fff;border-radius:14px;padding:60px 40px;text-align:center;border:1px solid #f1f5f9;">
+        <i class="fas fa-cog" style="font-size:64px;color:#6366f1;margin-bottom:20px;"></i>
+        <h2 style="color:#0f172a;margin-bottom:8px;">Settings</h2>
+        <p style="color:#64748b;max-width:500px;margin:0 auto 20px;">Configure system settings, reconciliation rules, and user preferences.</p>
+        <button class="btn-primary" style="padding:12px 32px;border-radius:10px;border:none;background:#6366f1;color:#fff;font-size:14px;font-weight:600;cursor:pointer;" onclick="showToast('Opening settings...', 'info')"><i class="fas fa-sliders-h"></i> Open Settings</button>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    // =============================================
+    // ===== TOAST =====
+    // =============================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
+      toast.innerHTML = `<i class="fas ${icons[type] || 'fa-info-circle'}"></i><span>${message}</span><button class="toast-close" onclick="this.parentElement.remove()">&times;</button>`;
+      container.appendChild(toast);
+      requestAnimationFrame(() => toast.classList.add('show'));
+      setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 4000);
+    }
+
+    // =============================================
+    // ===== PAGE SWITCHER (SIDEBAR BUTTONS) =====
+    // =============================================
+    const pageTitles = {
+      dashboard: { title: 'Reconciliation Dashboard', subtitle: 'Travel Agency & Bank Transaction Matching' },
+      reconciliation: { title: 'Reconciliation', subtitle: 'Run and manage reconciliation processes' },
+      transactions: { title: 'All Transactions', subtitle: 'View and manage all transactions' },
+      'bank-accounts': { title: 'Bank Accounts', subtitle: 'Manage connected bank accounts' },
+      agencies: { title: 'Agencies', subtitle: 'Manage travel agencies' },
+      discrepancies: { title: 'Discrepancies', subtitle: 'View and resolve reconciliation issues' },
+      reports: { title: 'Reports', subtitle: 'Generate and download reports' },
+      settings: { title: 'Settings', subtitle: 'System configuration and preferences' }
+    };
+
+    function switchPage(page, element) {
+      // Update sidebar
+      document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+      if (element) element.classList.add('active');
+
+      // Show/hide pages
+      document.querySelectorAll('.page-content').forEach(p => p.classList.add('hidden'));
+      const target = document.getElementById(`page-${page}`);
+      if (target) target.classList.remove('hidden');
+
+      // Update title
+      const info = pageTitles[page] || { title: 'Dashboard', subtitle: '' };
+      document.getElementById('pageTitle').textContent = info.title;
+      document.getElementById('pageSubtitle').textContent = info.subtitle;
+
+      // Show toast
+      showToast(`Navigated to ${info.title}`, 'info');
+    }
+
+    // =============================================
+    // ===== MOBILE TOGGLE =====
+    // =============================================
+    const sidebar = document.getElementById('sidebar');
+    const overlay = document.getElementById('sidebarOverlay');
+    document.getElementById('mobileToggle').addEventListener('click', () => {
+      sidebar.classList.toggle('open');
+      overlay.classList.toggle('show');
+    });
+    overlay.addEventListener('click', () => {
+      sidebar.classList.remove('open');
+      overlay.classList.remove('show');
+    });
+
+    // =============================================
+    // ===== LOGOUT =====
+    // =============================================
+    function logout() {
+      if (confirm('Are you sure you want to logout?')) {
+        showToast('Logging out...', 'info');
+        setTimeout(() => window.location.href = 'login.html', 800);
+      }
+    }
+
+    // =============================================
+    // ===== SYNC BANK =====
+    // =============================================
+    function syncBank() {
+      const statusText = document.getElementById('bankStatusText');
+      const dot = document.getElementById('bankDot');
+      const syncText = document.getElementById('lastSyncText');
+      statusText.textContent = 'Syncing...';
+      dot.style.background = '#f59e0b';
+      showToast('Syncing with bank...', 'info');
+      setTimeout(() => {
+        statusText.textContent = 'Bank Connected';
+        dot.style.background = '#10b981';
+        syncText.textContent = '• Last sync: Just now';
+        showToast('Bank sync completed successfully!', 'success');
+      }, 2000);
+    }
+
+    // =============================================
+    // ===== EXPORT =====
+    // =============================================
+    function exportReport() {
+      showToast('Generating export file...', 'info');
+      setTimeout(() => showToast('Report exported successfully!', 'success'), 1500);
+    }
+
+    // =============================================
+    // ===== RECONCILE =====
+    // =============================================
+    document.getElementById('reconcileBtn').addEventListener('click', function() {
+      const original = this.innerHTML;
+      this.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Reconciling...';
+      this.disabled = true;
+      let p = 0;
+      const interval = setInterval(() => {
+        p += 10;
+        this.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Reconciling... ${p}%`;
+        if (p >= 100) {
+          clearInterval(interval);
+          this.innerHTML = '<i class="fas fa-check"></i> Complete!';
+          showToast('Reconciliation completed! 342 transactions processed.', 'success');
+          document.getElementById('matchedCount').textContent = '1,189';
+          document.getElementById('unmatchedCount').textContent = '32';
+          document.getElementById('pendingCount').textContent = '18';
+          document.getElementById('matchRateDisplay').innerHTML = '<i class="fas fa-percent"></i> Match rate: 96.8%';
+          setTimeout(() => { this.innerHTML = original; this.disabled = false; }, 1000);
+        }
+      }, 150);
+    });
+
+    // =============================================
+    // ===== FILTERS =====
+    // =============================================
+    function filterByStatus(status) {
+      document.getElementById('statusFilter').value = status;
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const btn = document.getElementById('applyFilters');
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+      btn.disabled = true;
+      const status = document.getElementById('statusFilter').value;
+      const search = document.getElementById('searchInput').value.toLowerCase();
+      setTimeout(() => {
+        const rows = document.querySelectorAll('#transactionBody tr');
+        let visible = 0;
+        rows.forEach(row => {
+          const statusText = row.querySelector('.status-badge')?.textContent.trim().toLowerCase() || '';
+          const rowText = row.textContent.toLowerCase();
+          let show = true;
+          if (status !== 'all' && !statusText.includes(status)) show = false;
+          if (search && !rowText.includes(search)) show = false;
+          row.style.display = show ? '' : 'none';
+          if (show) visible++;
+        });
+        document.getElementById('tableInfo').textContent = `Showing ${visible} of ${rows.length} transactions`;
+        btn.innerHTML = '<i class="fas fa-filter"></i> Apply';
+        btn.disabled = false;
+        showToast(`Filters applied: ${visible} found`, 'success');
+      }, 400);
+    }
+
+    document.getElementById('applyFilters').addEventListener('click', applyFilters);
+    document.getElementById('searchInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyFilters(); });
+
+    document.getElementById('resetFilters').addEventListener('click', function() {
+      document.getElementById('startDate').value = '2026-01-01';
+      document.getElementById('endDate').value = '2026-01-31';
+      document.getElementById('statusFilter').value = 'all';
+      document.getElementById('searchInput').value = '';
+      document.querySelectorAll('#transactionBody tr').forEach(r => r.style.display = '');
+      document.getElementById('tableInfo').textContent = 'Showing 1-8 of 342 transactions';
+      showToast('Filters reset', 'info');
+    });
+
+    // =============================================
+    // ===== VIEW TRANSACTION =====
+    // =============================================
+    function viewTransaction(ref) {
+      const data = {
+        'INV-00421': { agency: 'Sunset Travels', amount: '$2,450.00', bank: '$2,450.00', diff: '$0.00', status: 'Matched' },
+        'INV-00420': { agency: 'Golden Holidays', amount: '$1,200.00', bank: '$1,180.00', diff: '-$20.00', status: 'Mismatch' },
+        'INV-00419': { agency: 'Dream Vacations', amount: '$850.00', bank: '$850.00', diff: '$0.00', status: 'Matched' },
+        'INV-00418': { agency: 'Travel Hub', amount: '$3,200.00', bank: '$0.00', diff: '-$3,200.00', status: 'Mismatch' },
+        'INV-00417': { agency: 'World Explorer', amount: '$675.00', bank: '$675.00', diff: '$0.00', status: 'Matched' },
+        'INV-00416': { agency: 'Northern Lights Tours', amount: '$430.00', bank: '$430.00', diff: '$0.00', status: 'Pending' },
+        'INV-00415': { agency: 'Coastal Cruises', amount: '$1,890.00', bank: '$1,890.00', diff: '$0.00', status: 'Matched' },
+        'INV-00414': { agency: 'Adventure Travel', amount: '$520.00', bank: '$520.00', diff: '$0.00', status: 'Duplicate' },
+      };
+      const d = data[ref] || { agency: 'Unknown', amount: '$0.00', bank: '$0.00', diff: '$0.00', status: 'Unknown' };
+      document.getElementById('modalTitle').textContent = `Transaction ${ref}`;
+      document.getElementById('modalBody').innerHTML = `
+        <div class="detail-row"><span class="label">Reference</span><span class="value">${ref}</span></div>
+        <div class="detail-row"><span class="label">Agency / Customer</span><span class="value">${d.agency}</span></div>
+        <div class="detail-row"><span class="label">Agency Amount</span><span class="value">${d.amount}</span></div>
+        <div class="detail-row"><span class="label">Bank Amount</span><span class="value">${d.bank}</span></div>
+        <div class="detail-row"><span class="label">Difference</span><span class="value" style="color:${d.diff === '$0.00' ? '#10b981' : '#ef4444'}">${d.diff}</span></div>
+        <div class="detail-row"><span class="label">Status</span><span class="value">${d.status}</span></div>
+        <div style="margin-top:16px;padding:12px;background:#f8fafc;border-radius:8px;font-size:13px;color:#64748b;">
+          <i class="fas fa-info-circle"></i> ${d.status === 'Matched' ? 'This transaction is fully reconciled.' :
+            d.status === 'Mismatch' ? 'This transaction has a discrepancy that needs review.' :
+            d.status === 'Pending' ? 'This transaction is waiting for review.' :
+            d.status === 'Duplicate' ? 'This appears to be a duplicate entry.' :
+            'Review this transaction.'}
+        </div>
+      `;
+      const actionBtn = document.getElementById('modalActionBtn');
+      actionBtn.textContent = d.status === 'Matched' ? '✅ Verified' : '🔍 Review';
+      actionBtn.style.background = d.status === 'Matched' ? '#10b981' : '#6366f1';
+      actionBtn.onclick = function() {
+        if (d.status === 'Matched') {
+          showToast(`${ref} is already verified.`, 'success');
+        } else {
+          closeModal();
+          showToast(`Opening ${ref} for review...`, 'info');
+          setTimeout(() => {
+            showToast(`✅ ${ref} has been reviewed.`, 'success');
+            document.querySelectorAll('#transactionBody tr').forEach(row => {
+              if (row.querySelector('.reference-link')?.textContent === ref) {
+                row.querySelector('.status-badge').className = 'status-badge pending';
+                row.querySelector('.status-badge').innerHTML = '<span class="dot-small"></span> Reviewing';
+              }
+            });
+          }, 1000);
+        }
+        closeModal();
+      };
+      document.getElementById('modalOverlay').classList.add('show');
+    }
+
+    function closeModal() {
+      document.getElementById('modalOverlay').classList.remove('show');
+    }
+    document.getElementById('modalOverlay').addEventListener('click', function(e) {
+      if (e.target === this) closeModal();
+    });
+
+    // =============================================
+    // ===== RESOLVE ALERT =====
+    // =============================================
+    function resolveAlert(ref) {
+      const items = document.querySelectorAll('.alert-item');
+      items.forEach(item => {
+        if (item.dataset.ref === ref) {
+          item.style.transition = 'all 0.3s';
+          item.style.opacity = '0.5';
+          item.style.background = '#d1fae5';
+          setTimeout(() => {
+            item.remove();
+            const count = document.querySelectorAll('.alert-item').length;
+            document.getElementById('alertCount').textContent = `${count} alerts`;
+            const badge = document.querySelector('.sidebar-nav a[data-page="discrepancies"] .badge');
+            if (badge) badge.textContent = count;
+            showToast(`✅ ${ref} resolved!`, 'success');
+          }, 400);
+        }
+      });
+    }
+
+    // =============================================
+    // ===== IMPORT BANK STATEMENT =====
+    // =============================================
+    document.getElementById('importBankBtn').addEventListener('click', function() {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = '.csv,.xlsx,.xls,.pdf';
+      input.onchange = function(e) {
+        const file = e.target.files[0];
+        if (file) {
+          showToast(`Importing "${file.name}"...`, 'info');
+          setTimeout(() => showToast(`✅ "${file.name}" imported! 87 new transactions found.`, 'success'), 2000);
+        }
+      };
+      input.click();
+    });
+
+    // =============================================
+    // ===== PAGINATION =====
+    // =============================================
+    let currentPage = 1;
+    const totalPages = 43;
+    document.querySelectorAll('#pagination button[data-page]').forEach(btn => {
+      btn.addEventListener('click', function() {
+        currentPage = parseInt(this.dataset.page);
+        document.querySelectorAll('#pagination button').forEach(b => b.classList.remove('active'));
+        this.classList.add('active');
+        document.getElementById('prevPage').disabled = currentPage === 1;
+        document.getElementById('nextPage').disabled = currentPage === totalPages;
+        showToast(`Page ${currentPage} of ${totalPages}`, 'info');
+      });
+    });
+    document.getElementById('prevPage').addEventListener('click', function() {
+      if (currentPage > 1) {
+        document.querySelector(`#pagination button[data-page="${currentPage - 1}"]`)?.click();
+      }
+    });
+    document.getElementById('nextPage').addEventListener('click', function() {
+      if (currentPage < totalPages) {
+        document.querySelector(`#pagination button[data-page="${currentPage + 1}"]`)?.click();
+      }
+    });
+
+    // =============================================
+    // ===== TABLE ROW CLICK =====
+    // =============================================
+    document.querySelectorAll('#transactionBody tr').forEach(row => {
+      row.addEventListener('click', function(e) {
+        if (e.target.closest('a')) return;
+        const ref = this.querySelector('.reference-link')?.textContent;
+        if (ref) viewTransaction(ref);
+      });
+    });
+
+    // =============================================
+    // ===== WELCOME =====
+    // =============================================
+    showToast('Welcome back! Dashboard is ready.', 'success');
+  </script>
+
+</body>
+</html>
